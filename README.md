@@ -4,8 +4,6 @@
 
 An automated, policy-driven security gate that integrates secret scanning, static code analysis, and container vulnerability scanning into a CI/CD pipeline and enforces a deterministic **PASS/BLOCK** deployment decision based on a version-controlled security policy — removing the manual "read three scanner reports and decide" step from the release process.
 
-> Full requirements, scope, and schedule live in [`SRS_DevSecOps_Security_Gate.pdf`](./SRS_DevSecOps_Security_Gate.pdf) and [`Cahier_des_Charges_EN_DevSecOps_Security_Gate.pdf`](./Cahier_des_Charges_EN_DevSecOps_Security_Gate.pdf). Current build status and remaining work are tracked in [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md).
-
 ## Purpose
 
 CI/CD pipelines automate build, test, and deployment — but the decision of whether a build is *safe enough to ship* is usually still made by a person, manually, after reading several differently-formatted scanner reports. This project closes that gap: it does not build new scanners, it **enforces** the combined output of existing ones (Gitleaks, SonarQube Cloud, Trivy) as a single, automatic, unavoidable deployment gate.
@@ -50,7 +48,6 @@ DevSecOps-Pipeline/
 ├── docs/                    Project documentation
 │   ├── architecture/          Component-level architecture writeup
 │   └── diagrams/               Pipeline job graph + decision flow (Mermaid)
-├── IMPLEMENTATION_PLAN.md   Requirements-to-implementation status and roadmap
 └── README.md
 ```
 
@@ -135,24 +132,24 @@ The engine's negative-path guarantees (fail-closed on missing/malformed/unreacha
 bash security-policy/scripts/rehearse-negative-cases.sh
 ```
 
-See [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) for the full test/acceptance-criteria status.
+See [`docs/ACCEPTANCE_EVIDENCE.md`](./docs/ACCEPTANCE_EVIDENCE.md) for the full acceptance-criteria status.
 
 ## CI/CD & Deployment
 
-On every push or pull request, the pipeline is intended to: build and test Juice Shop → build its Docker image **once** → run all three scanners in parallel (Trivy scans that exact image) → evaluate the combined findings against policy → on PASS, publish that same image to GHCR (its image ID is verified against the scanned one) and deploy to a single AWS EC2 test instance via an OIDC-federated IAM role (no long-lived AWS credentials); on BLOCK, stop the pipeline. Every run generates a human-readable security report (pipeline artifact) and a Slack notification. See `IMPLEMENTATION_PLAN.md` for what is currently implemented versus planned.
+On every push or pull request, the pipeline is intended to: build and test Juice Shop → build its Docker image **once** → run all three scanners in parallel (Trivy scans that exact image) → evaluate the combined findings against policy → on PASS, publish that same image to GHCR (its image ID is verified against the scanned one) and deploy to a single AWS EC2 test instance via an OIDC-federated IAM role (no long-lived AWS credentials); on BLOCK, stop the pipeline. Every run generates a human-readable security report (pipeline artifact) and a Slack notification.
 
 **Manual rehearsals** (Actions → CI → *Run workflow*; never triggered by push/PR):
 
 | Input / job | What it demonstrates |
 |---|---|
-| `use_clean_fixtures: true` | The real gate job evaluating clean fixtures → `PASS` → GHCR publish (AC-01/AC-04). Juice Shop itself can never PASS by design. |
-| `simulate_broken_slack: true` | A deliberately invalid Slack webhook: the notify step fails loudly (warning + red step) while the gate decision and downstream jobs are unaffected (SRS §12). |
+| `use_clean_fixtures: true` | The real gate job evaluating clean fixtures → `PASS` → GHCR publish. Juice Shop itself can never PASS by design. |
+| `simulate_broken_slack: true` | A deliberately invalid Slack webhook: the notify step fails loudly (warning + red step) while the gate decision and downstream jobs are unaffected. |
 | `policy-gate-pass-rehearsal` job | Runs on every manual dispatch: engine + `policy.yaml` against clean fixtures → `PASS`. |
-| `policy-gate-negative-rehearsal` job | Runs on every manual dispatch: fail-closed on bad input (AC-05) and 3× deterministic re-evaluation (AC-06); goes red if any guarantee is violated. |
+| `policy-gate-negative-rehearsal` job | Runs on every manual dispatch: fail-closed on bad input and 3× deterministic re-evaluation; goes red if any guarantee is violated. |
 
 ## Project Status
 
-This project follows a 4-week implementation plan. For a detailed breakdown of what is complete, in progress, or not yet started — mapped against every requirement in the SRS and Cahier des Charges — see [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md).
+For the evidence behind each acceptance criterion — what is demonstrated live and what is still open — see [`docs/ACCEPTANCE_EVIDENCE.md`](./docs/ACCEPTANCE_EVIDENCE.md).
 
 ## License
 

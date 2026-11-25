@@ -121,7 +121,7 @@ def _normalized(report_out):
 
 
 def test_engine_is_deterministic_across_repeated_runs(tmp_path, capsys):
-    # AC-06 through the real entry point (not just the pure evaluator): same
+    # Determinism through the real entry point (not just the pure evaluator): same
     # inputs + same policy, run 3x -> identical decision, stdout and report.
     results = []
     for _ in range(3):

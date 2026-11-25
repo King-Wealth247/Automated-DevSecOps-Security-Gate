@@ -25,10 +25,10 @@ flowchart TD
     db --> pub["publish<br/><i>Publish to GHCR (PASS only)</i><br/>loads docker-build's artifact,<br/>re-verifies image ID, pushes"]
 
     pg --> dep
-    pub --> dep["deploy-flyio-temp<br/><i>Deploy to Fly.io</i><br/>TEMPORARY stand-in for AWS EC2<br/>(task 4.3, blocked on AWS Support)"]
+    pub --> dep["deploy-flyio-temp<br/><i>Deploy to Fly.io</i><br/>TEMPORARY stand-in for AWS EC2<br/>(blocked on AWS Support)"]
 
     trigger -.->|"workflow_dispatch only"| pr["policy-gate-pass-rehearsal<br/>engine + policy.yaml vs. clean<br/>fixtures &rarr; proves PASS is reachable"]
-    trigger -.->|"workflow_dispatch only"| nr["policy-gate-negative-rehearsal<br/>4 fail-closed cases (AC-05) +<br/>2 determinism cases (AC-06),<br/>through the real CLI"]
+    trigger -.->|"workflow_dispatch only"| nr["policy-gate-negative-rehearsal<br/>4 fail-closed cases +<br/>2 determinism cases,<br/>through the real CLI"]
 
     classDef gate fill:#5b3fd6,stroke:#3d2a99,color:#fff
     classDef temp stroke-dasharray: 5 5
@@ -55,7 +55,7 @@ decision. `!cancelled()` plus explicit `.result == 'success'` checks fix that: t
 bypass the over-broad transitive check while preserving the real gate (`decision ==
 'PASS'`) and the ordinary "my direct dependencies must have succeeded" requirement.
 Root-caused with disposable canary jobs on 2026-09-27/28; confirmed fixed live on
-2026-09-28 (run `36407858635`). Full write-up: `IMPLEMENTATION_PLAN.md` §20/§23.
+2026-09-28 (run `36407858635`).
 
 ## Job-by-job summary
 
@@ -68,9 +68,9 @@ Root-caused with disposable canary jobs on 2026-09-27/28; confirmed fixed live o
 | `trivy-scan` | every run | `docker-build` | Loads and **re-verifies** the exact image `docker-build` built before scanning it |
 | `policy-gate` | every run | `gitleaks-scan`, `trivy-scan`, `sonarqube-scan` (`if: always()`) | Runs `policy_engine.py` against `policy.yaml`; the one place PASS/BLOCK is decided |
 | `publish` | every run | `policy-gate`, `docker-build` | On PASS only: loads and **re-verifies** the exact image `trivy-scan` scanned, pushes to GHCR |
-| `deploy-flyio-temp` | every run | `policy-gate`, `publish` | On PASS only: deploys the exact published image to Fly.io (temporary stand-in for AWS EC2, task 4.3) |
-| `policy-gate-pass-rehearsal` | `workflow_dispatch` only | — | Demonstrates AC-01/AC-04's PASS path against clean fixtures (Juice Shop's own code can never PASS a live scan by design — see task 2.5) |
-| `policy-gate-negative-rehearsal` | `workflow_dispatch` only | — | Demonstrates AC-05 (fail-closed) and AC-06 (determinism) through the real CLI |
+| `deploy-flyio-temp` | every run | `policy-gate`, `publish` | On PASS only: deploys the exact published image to Fly.io (temporary stand-in for AWS EC2) |
+| `policy-gate-pass-rehearsal` | `workflow_dispatch` only | — | Demonstrates the PASS path against clean fixtures (Juice Shop's own code can never PASS a live scan by design) |
+| `policy-gate-negative-rehearsal` | `workflow_dispatch` only | — | Demonstrates fail-closed behavior and determinism through the real CLI |
 
 ## Image identity, end to end
 

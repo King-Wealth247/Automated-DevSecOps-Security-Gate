@@ -1,10 +1,9 @@
-# TEMPORARY interim deployment target (see infra/flyio/README.md and
-# IMPLEMENTATION_PLAN.md's "Temporary Deployment Strategy" section).
+# TEMPORARY interim deployment target (see infra/flyio/README.md).
 #
 # AWS EC2, reached via the OIDC-federated role in infra/aws/, remains this
-# project's real and final deployment target (FR-25/FR-26). This file exists
-# only because task 4.3's AWS OIDC federation is currently blocked on an
-# AWS-side new-account hold (see IMPLEMENTATION_PLAN.md S20) -- it is a
+# project's real and final deployment target. This file exists
+# only because AWS OIDC federation is currently blocked on an
+# AWS-side new-account hold -- it is a
 # stand-in so the PASS -> deploy half of the pipeline can still be
 # demonstrated while that clears, not a replacement for the AWS path.
 #
@@ -13,8 +12,7 @@
 # image `publish` already built, Trivy-scanned, and pushed to GHCR -- Fly
 # never rebuilds this Dockerfile itself. This preserves the same
 # "deploy exactly what was scanned" chain of custody the AWS path provides,
-# which a source-rebuilding platform (e.g. Vercel) could not (see
-# IMPLEMENTATION_PLAN.md's Vercel evaluation in the same section).
+# which a source-rebuilding platform (e.g. Vercel) could not.
 #
 # App name must be globally unique on Fly.io -- if `devsecops-juice-shop-temp`
 # is already taken, change it here AND when you `fly apps create` (see

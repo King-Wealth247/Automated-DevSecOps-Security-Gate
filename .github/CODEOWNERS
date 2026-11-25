@@ -1,4 +1,4 @@
-# SEC-05: require a review before the security policy's thresholds can change.
+# Require a review before the security policy's thresholds can change.
 # This file only takes effect once branch protection on `main` has "Require
 # review from Code Owners" enabled (see infra notes / README) -- CODEOWNERS
 # alone does not block a merge by itself.

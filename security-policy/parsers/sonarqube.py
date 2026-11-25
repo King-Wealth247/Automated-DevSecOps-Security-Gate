@@ -1,4 +1,4 @@
-"""SonarQube Cloud Quality Gate -> common Finding schema (SRS FR-31).
+"""SonarQube Cloud Quality Gate -> common Finding schema.
 
 Unlike Gitleaks/Trivy, SonarQube's result isn't a file the CI job already
 saves to disk -- `fetch()` queries the same Quality Gate API endpoint the

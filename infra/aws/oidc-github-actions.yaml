@@ -95,8 +95,8 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              # Describe-only EC2 access to locate the instance by tag (task 4.5
-              # uses these to find the instance to deploy to). Read-only actions
+              # Describe-only EC2 access to locate the instance by tag (the deploy
+              # job uses these to find the instance to deploy to). Read-only actions
               # cannot be resource-scoped, so '*' is the AWS-mandated minimum.
               - Sid: DiscoverTestInstance
                 Effect: Allow

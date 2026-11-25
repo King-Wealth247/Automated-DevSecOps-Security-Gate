@@ -1,4 +1,4 @@
-"""Trivy JSON report -> common Finding schema (SRS FR-31)."""
+"""Trivy JSON report -> common Finding schema."""
 from __future__ import annotations
 
 import json
@@ -28,9 +28,8 @@ def parse(report_path: str | Path) -> list[Finding]:
         for vuln in result.get("Vulnerabilities") or []:
             raw_severity = (vuln.get("Severity") or "").upper()
             # Fail-closed: an unrecognized/UNKNOWN severity defaults to
-            # Critical-equivalent, zero-tolerance (SRS S5.3, fixes the
-            # UNKNOWN-bucket gap in the legacy evaluate-trivy.ps1 script --
-            # see IMPLEMENTATION_PLAN.md S6.5 FR-33).
+            # Critical-equivalent, zero-tolerance (fixes the
+            # UNKNOWN-bucket gap in the legacy evaluate-trivy.ps1 script).
             severity = _SEVERITY_MAP.get(raw_severity, Severity.CRITICAL)
             location = f"{result.get('Target', '?')}:{vuln.get('PkgName', '?')}"
             description = f"{vuln.get('VulnerabilityID', '?')}: {vuln.get('Title', '')}".strip()

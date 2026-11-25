@@ -87,7 +87,7 @@ def test_one_over_threshold_blocks():
 
 def test_missing_severity_key_defaults_to_zero_tolerance():
     # medium_vulnerabilities has no entry at all in this minimal policy --
-    # SRS S5.3's fail-closed default for unmapped severities applies.
+    # the fail-closed default for unmapped severities applies.
     policy = yaml.safe_load("security_policy:\n  secrets:\n    allowed: 0\n")
     findings = _finding(Category.CONTAINER, Severity.MEDIUM, 1)
     result = evaluate(findings, policy)
@@ -95,7 +95,7 @@ def test_missing_severity_key_defaults_to_zero_tolerance():
 
 
 def test_deterministic_repeated_evaluation():
-    # AC-06: same inputs + same policy -> identical decision, run 3x.
+    # Same inputs + same policy -> identical decision, run 3x.
     findings = _finding(Category.SECRET, Severity.CRITICAL, 1)
     decisions = {evaluate(findings, CALIBRATED_POLICY).decision for _ in range(3)}
     assert decisions == {"BLOCK"}

@@ -29,14 +29,14 @@ flowchart LR
     sq --> parse
     policy -.-> eval
 
-    eval -->|"any threshold exceeded,<br/>OR any input missing/malformed<br/>(fail-closed, AC-05)"| block(["BLOCK<br/>exit code 1"])
+    eval -->|"any threshold exceeded,<br/>OR any input missing/malformed<br/>(fail-closed)"| block(["BLOCK<br/>exit code 1"])
     eval -->|"every threshold satisfied"| pass(["PASS<br/>exit code 0"])
 
     block --> discard["Image discarded<br/>(publish job's if: is false)"]
     pass --> ship["Image published to GHCR,<br/>deployed"]
 
-    report -.->|always uploaded,<br/>PASS or BLOCK| artifact["security-report artifact<br/>(AC-07)"]
-    block -.-> slack["Slack notification<br/>(AC-08, every run)"]
+    report -.->|always uploaded,<br/>PASS or BLOCK| artifact["security-report artifact"]
+    block -.-> slack["Slack notification<br/>(every run)"]
     pass -.-> slack
 
     classDef decision fill:#5b3fd6,stroke:#3d2a99,color:#fff
@@ -60,14 +60,14 @@ distinct failure modes through the real CLI and asserts BLOCK in every case:
 | Unreachable SonarQube host | Connection refused/timeout → BLOCK, not silently skipped |
 
 The same job also re-runs identical inputs 3× (both a PASS case and a BLOCK case) and
-byte-compares the decision, stdout, and report (AC-06) — the engine has no hidden
+byte-compares the decision, stdout, and report — the engine has no hidden
 non-determinism (timestamps, ordering, randomness) in its actual decision logic.
 
 ## Why Juice Shop itself can never show PASS
 
 Juice Shop is deliberately, organically vulnerable (that's its entire purpose as a
 training/test application) — a live scan of `juice-shop/` will always find real
-CRITICAL/HIGH findings and secrets. So AC-01/AC-04 ("clean build → PASS") can't be
+CRITICAL/HIGH findings and secrets. So the "clean build → PASS" acceptance criteria can't be
 demonstrated by pointing the real gate at Juice Shop's own code without weakening
 `policy.yaml`'s thresholds, which this project treats as off-limits. Instead, the
 `policy-gate-pass-rehearsal` job runs the **identical** `policy_engine.py` and

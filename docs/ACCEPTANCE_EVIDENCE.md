@@ -1,9 +1,8 @@
 # Acceptance Criteria — Evidence
 
-Task 4.7. A consolidated record of the evidence behind each of the SRS's 8 acceptance
-criteria (AC-01–AC-08), pulled together from GitHub Actions run logs, commit history, and
-this project's own testing — cross-referenced against `IMPLEMENTATION_PLAN.md` §6 and
-§23, not restated from memory. Compiled 2026-09-29, against the pipeline's first fully
+A consolidated record of the evidence behind each of the SRS's 8 acceptance
+criteria, pulled together from GitHub Actions run logs, commit history, and
+this project's own testing — not restated from memory. Compiled 2026-09-29, against the pipeline's first fully
 fully-green end-to-end state (run `36593239493`).
 
 **Status key:** `[x]` demonstrated live, end to end · `[~]` demonstrated in substance,
@@ -15,14 +14,14 @@ For the system this evidence is about, see
 
 ---
 
-## AC-01 — Clean build → PASS → auto-deploy — `[~]`
+## Clean build → PASS → auto-deploy — `[~]`
 
 **Claim:** a build with no policy-violating findings results in a PASS decision and an
 automatic deployment.
 
 Juice Shop is deliberately, organically vulnerable, so a live scan of the real
 application can never PASS under this project's thresholds (`policy.yaml`) without
-weakening them — which is off-limits (task 2.5). PASS is instead demonstrated by running
+weakening them — which is off-limits. PASS is instead demonstrated by running
 the identical engine and policy against controlled clean fixtures
 (`security-policy/tests/fixtures/gitleaks-empty.json`, `clean-trivy.json`,
 `sonarqube-passed.json`), reachable only via `workflow_dispatch`'s `use_clean_fixtures`
@@ -43,12 +42,12 @@ input, never push/PR.
 
 **Why `[~]` and not `[x]`:** the deploy target is Fly.io, a documented *temporary*
 stand-in while AWS OIDC federation (the real, final target per the SRS) remains blocked
-on an AWS Support case (task 4.3). The mechanism — PASS decision → verified image →
+on an AWS Support case. The mechanism — PASS decision → verified image →
 deploy — is fully proven; only the specific target isn't AWS EC2 yet.
 
 ---
 
-## AC-02 — Planted fake secret → Gitleaks finds it → BLOCK, ×3 — `[~]`
+## Planted fake secret → Gitleaks finds it → BLOCK, ×3 — `[~]`
 
 **Claim:** a deliberately planted secret in Juice Shop is detected by Gitleaks and
 results in an enforced BLOCK, repeatably.
@@ -61,7 +60,7 @@ results in an enforced BLOCK, repeatably.
 - **Fixed and confirmed live:** replaced with
   `generic_api_key = "8f1c4a9d3e7b6c2081af59d34e7b0261c9f4a83d7e6b0125c"` (commit
   `bafa969b3`). The very next run showed the leak count move **69 → 70**, with a new
-  `generic-api-key` finding at `juice-shop/DEVSECOPS_AC02_FIXTURE.txt:17`, matched by
+  `generic-api-key` finding at `juice-shop/DEVSECOPS_SECRET_FIXTURE.txt:17`, matched by
   rule, file, line, and commit.
 - **Enforcement (not just detection):** since 2026-08-29 the unified Security Policy
   Engine — not `gitleaks-scan` itself, which is deliberately report-only — has
@@ -69,19 +68,19 @@ results in an enforced BLOCK, repeatably.
   multiple times (runs `33904104338`, `34462487406`, and the 2026-09-24 run).
 
 **Why `[~]` and not `[x]`:** detection and enforcement are both proven live, but not as
-one dedicated, formally-labeled "×3" rehearsal the way AC-05/AC-06 now have
+one dedicated, formally-labeled "×3" rehearsal the way the fail-closed and determinism criteria now have
 (`policy-gate-negative-rehearsal`). A candidate follow-up: extend that job, or a sibling
 one, to plant-and-detect 3 times through the real CLI.
 
 ---
 
-## AC-03 — Outdated base image → Trivy CRITICAL → BLOCK, ×3 — `[~]`
+## Outdated base image → Trivy CRITICAL → BLOCK, ×3 — `[~]`
 
 **Claim:** a container image with known CRITICAL vulnerabilities is detected by Trivy and
 results in an enforced BLOCK, repeatably.
 
 Juice Shop's own image genuinely and consistently has real CRITICAL findings — no
-planting needed (task 2.5's calibration baseline: 8 CRITICAL / 38 HIGH / 36 MEDIUM / 11
+planting needed (the calibration baseline: 8 CRITICAL / 38 HIGH / 36 MEDIUM / 11
 LOW). Every push-triggered run against real code has demonstrated Trivy CRITICAL → BLOCK
 in substance:
 
@@ -93,31 +92,31 @@ in substance:
 
 **Why `[~]` and not `[x]`:** these are 3 independent real observations across different
 pushes, not one dedicated, controlled ×3 rehearsal run back-to-back through the real CLI.
-The engine-level determinism guarantee (AC-06) already proves that identical BLOCK-input
+The engine-level determinism guarantee already proves that identical BLOCK-input
 re-evaluates identically 3× — what's missing is a Trivy-CRITICAL-specific case added to
 `policy-gate-negative-rehearsal` (or a sibling job) for a single, self-contained,
 on-demand demonstration.
 
 ---
 
-## AC-04 — Acceptable low-severity-only build → PASS → deploy — `[~]`
+## Acceptable low-severity-only build → PASS → deploy — `[~]`
 
 **Claim:** a build with only medium/low-severity findings (within policy) still PASSes
 and deploys.
 
-Identical evidence and identical caveat as AC-01 — `policy.yaml` sets
+Identical evidence and identical caveat as the clean-build criterion — `policy.yaml` sets
 `medium_vulnerabilities`/`low_vulnerabilities` to `allowed: null` (unlimited,
 report-only) specifically so this scenario is reachable without weakening the
 secrets/critical/high thresholds. The same clean-fixture PASS demonstration and the same
 live `publish` → `deploy-flyio-temp` chain (runs `36407858635`, `36593239493`) cover
 this criterion.
 
-**Why `[~]` and not `[x]`:** same reason as AC-01 — Fly.io, not AWS EC2, is the current
+**Why `[~]` and not `[x]`:** same reason as the clean-build criterion — Fly.io, not AWS EC2, is the current
 deploy target.
 
 ---
 
-## AC-05 — Simulated scanner failure → BLOCK by default — `[x]`
+## Simulated scanner failure → BLOCK by default — `[x]`
 
 **Claim:** if a scanner's output is missing, malformed, or unreachable, the gate fails
 closed (BLOCKs) rather than failing open or crashing.
@@ -145,7 +144,7 @@ closed (BLOCKs) rather than failing open or crashing.
 
 ---
 
-## AC-06 — Deterministic re-evaluation — `[x]`
+## Deterministic re-evaluation — `[x]`
 
 **Claim:** identical inputs and policy always produce identical outputs.
 
@@ -163,7 +162,7 @@ closed (BLOCKs) rather than failing open or crashing.
 
 ---
 
-## AC-07 — Report generated every run — `[x]`
+## Report generated every run — `[x]`
 
 **Claim:** every pipeline run produces a human-readable security report.
 
@@ -174,7 +173,7 @@ this session, PASS and BLOCK alike, going back to run `33904104338` (2026-09-04)
 
 ---
 
-## AC-08 — Slack notification every run — `[x]`
+## Slack notification every run — `[x]`
 
 **Claim:** every pipeline run posts a notification to Slack.
 
@@ -195,19 +194,19 @@ inputs.simulate_broken_slack == true)` — fires on every real run now that
 
 ## Summary
 
-| AC | Status | What's fully proven | What's still open |
+| Criterion | Status | What's fully proven | What's still open |
 |---|---|---|---|
-| AC-01 | `[~]` | PASS decision live; full auto-deploy chain live (Fly.io) | Real target is AWS EC2, not Fly.io |
-| AC-02 | `[~]` | Detection live, repeatable; enforcement live (multiple runs) | No single dedicated ×3 rehearsal |
-| AC-03 | `[~]` | Real BLOCK observed live, 3 independent runs | No single dedicated ×3 rehearsal |
-| AC-04 | `[~]` | Same as AC-01 | Same as AC-01 |
-| AC-05 | `[x]` | Unit-tested + dedicated live rehearsal, all 4 cases | — |
-| AC-06 | `[x]` | Unit-tested + dedicated live rehearsal, both cases | — |
-| AC-07 | `[x]` | Every run, hard-fails if missing | — |
-| AC-08 | `[x]` | Both success and failure paths live | — |
+| Clean build → PASS → deploy | `[~]` | PASS decision live; full auto-deploy chain live (Fly.io) | Real target is AWS EC2, not Fly.io |
+| Planted secret → BLOCK | `[~]` | Detection live, repeatable; enforcement live (multiple runs) | No single dedicated ×3 rehearsal |
+| Outdated base image → BLOCK | `[~]` | Real BLOCK observed live, 3 independent runs | No single dedicated ×3 rehearsal |
+| Low-severity-only → PASS → deploy | `[~]` | Same as clean build | Same as clean build |
+| Scanner failure → BLOCK | `[x]` | Unit-tested + dedicated live rehearsal, all 4 cases | — |
+| Deterministic re-evaluation | `[x]` | Unit-tested + dedicated live rehearsal, both cases | — |
+| Report every run | `[x]` | Every run, hard-fails if missing | — |
+| Slack notification every run | `[x]` | Both success and failure paths live | — |
 
 4 of 8 fully closed; the remaining 4 are all demonstrated in substance with real,
 repeated live evidence — none are untested guesses — and share exactly two open threads:
-formalizing AC-02/AC-03 as dedicated ×3 rehearsals (mirroring AC-05/AC-06's pattern), and
-replacing Fly.io with the real AWS EC2 target once task 4.3's OIDC federation is
-unblocked.
+formalizing the planted-secret and outdated-base-image criteria as dedicated ×3 rehearsals
+(mirroring the fail-closed and determinism rehearsals' pattern), and replacing Fly.io with
+the real AWS EC2 target once AWS OIDC federation is unblocked.

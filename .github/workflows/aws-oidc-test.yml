@@ -1,4 +1,4 @@
-# Validates task 4.3 (FR-26 / SEC-03 / SEC-04): GitHub Actions can federate
+# Validates that GitHub Actions can federate
 # into AWS via OIDC and assume the least-privilege deploy role WITHOUT any
 # long-lived AWS credentials stored in the repo.
 #

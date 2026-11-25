@@ -1,4 +1,4 @@
-"""Common finding schema shared by all scanner parsers (SRS FR-12, S5.2)."""
+"""Common finding schema shared by all scanner parsers."""
 from __future__ import annotations
 
 from dataclasses import dataclass

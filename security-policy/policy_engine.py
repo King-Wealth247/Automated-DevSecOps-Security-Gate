@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Security Policy Engine entry point (SRS S5, FR-11/FR-14).
+"""Security Policy Engine entry point.
 
 Aggregates normalized findings from Gitleaks, Trivy, and SonarQube Cloud,
 evaluates them against policy.yaml, and returns a single PASS/BLOCK
@@ -85,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         findings += load_sonarqube_findings(args)
     except Exception as exc:
         # Fail closed: any error loading the policy or any scanner's output
-        # blocks the deployment rather than silently passing (FR-30, NFR-03).
+        # blocks the deployment rather than silently passing.
         message = f"{type(exc).__name__}: {exc}"
         print(f"SECURITY GATE: BLOCK (fail-closed)\nERROR: {message}", file=sys.stderr)
         write_report(args.report_out, decision="BLOCK", error=message)

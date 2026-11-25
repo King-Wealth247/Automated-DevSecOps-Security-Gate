@@ -1,4 +1,4 @@
-"""Generates the human-readable security report (SRS S5.6, FR-19/20)."""
+"""Generates the human-readable security report."""
 from __future__ import annotations
 
 from datetime import datetime, timezone

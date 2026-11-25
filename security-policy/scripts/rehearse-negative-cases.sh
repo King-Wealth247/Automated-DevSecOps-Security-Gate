@@ -2,10 +2,10 @@
 # Live rehearsal of the engine's negative-path guarantees through the real CLI
 # (the same entry point CI runs), so they can be demonstrated, not just unit
 # tested:
-#   AC-05 / FR-30 / NFR-03  any missing, malformed or unreachable input must
-#                           BLOCK ("fail closed") -- never silently pass.
-#   AC-06 / FR-15           identical inputs + identical policy -> identical
-#                           decision, output and report, on 3 consecutive runs.
+#   Fail-closed    any missing, malformed or unreachable input must
+#                  BLOCK ("fail closed") -- never silently pass.
+#   Determinism    identical inputs + identical policy -> identical
+#                  decision, output and report, on 3 consecutive runs.
 #
 # Self-verifying: exits non-zero if ANY expectation is violated, so it can gate
 # a CI job directly. Needs only python + PyYAML; no network access, no secrets
@@ -38,7 +38,7 @@ expect_block() {
 
 CLEAN=(--gitleaks "$FIX/gitleaks-empty.json" --trivy "$FIX/clean-trivy.json" --sonarqube "$FIX/sonarqube-passed.json" --policy "$POLICY")
 
-echo "== AC-05: fail-closed on bad input (every other input is clean, so the BLOCK is attributable to the one broken thing) =="
+echo "== Fail-closed on bad input (every other input is clean, so the BLOCK is attributable to the one broken thing) =="
 expect_block malformed-trivy-report 'JSONDecodeError' \
   --gitleaks "$FIX/gitleaks-empty.json" --trivy "$FIX/malformed-trivy.json" --sonarqube "$FIX/sonarqube-passed.json" --policy "$POLICY"
 expect_block missing-gitleaks-report 'FileNotFoundError' \
@@ -69,7 +69,7 @@ determinism() {
   echo "ok    $name -> 3 identical runs, decision: $(head -n1 "$OUT/$name.1.out")"
 }
 
-echo "== AC-06: deterministic re-evaluation (3 runs each) =="
+echo "== Deterministic re-evaluation (3 runs each) =="
 determinism deterministic-pass 0 "${CLEAN[@]}"
 determinism deterministic-block 1 \
   --gitleaks "$FIX/gitleaks-sample.json" --trivy "$FIX/trivy-sample.json" --sonarqube "$FIX/sonarqube-failed.json" --policy "$POLICY"

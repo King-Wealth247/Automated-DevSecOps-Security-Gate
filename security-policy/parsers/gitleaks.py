@@ -1,4 +1,4 @@
-"""Gitleaks JSON report -> common Finding schema (SRS FR-31)."""
+"""Gitleaks JSON report -> common Finding schema."""
 from __future__ import annotations
 
 import json

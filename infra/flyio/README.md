@@ -1,13 +1,12 @@
 # Fly.io — TEMPORARY interim deployment (while AWS OIDC is blocked)
 
 **This is not the project's real deployment target.** AWS EC2, reached via
-the OIDC-federated role in `infra/aws/`, remains that (FR-25/FR-26). This
-folder exists only because task 4.3's AWS OIDC federation is currently
-blocked on an AWS-side new-account hold (see `IMPLEMENTATION_PLAN.md`, §20)
+the OIDC-federated role in `infra/aws/`, remains that. This
+folder exists only because AWS OIDC federation is currently
+blocked on an AWS-side new-account hold
 — it's a stand-in so the pipeline's PASS→deploy half can still be
-demonstrated while that clears. See `IMPLEMENTATION_PLAN.md`'s "Temporary
-Deployment Strategy" section for the full evaluation and rationale,
-including why Vercel specifically was rejected first.
+demonstrated while that clears. Vercel was evaluated and rejected first,
+since it rebuilds from source instead of deploying the exact scanned image.
 
 ## Why Fly.io and not something else
 
@@ -130,9 +129,9 @@ your actual app name if you changed it).
 
 ## Decommissioning once AWS OIDC is unblocked
 
-This is explicitly temporary. Once task 4.3 clears and the real AWS EC2
-deploy path (task 4.5) is live, retire this: `flyctl apps destroy
+This is explicitly temporary. Once AWS OIDC federation clears and the real AWS EC2
+deploy path is live, retire this: `flyctl apps destroy
 devsecops-juice-shop-temp`, remove the `deploy-flyio-temp` job from
 `ci.yml`, remove `juice-shop/fly.toml`, remove this folder, and delete the
 `FLY_API_TOKEN` secret. Do this deliberately, not by accident — until then,
-both paths can coexist (see `IMPLEMENTATION_PLAN.md`).
+both paths can coexist.

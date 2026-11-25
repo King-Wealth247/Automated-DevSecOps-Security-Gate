@@ -8,7 +8,7 @@ on:
       use_clean_fixtures:
         description: >-
           Run the gate against the clean test fixtures instead of the live scan
-          artifacts (AC-01/AC-04 PASS demonstration). Workflow-dispatch only --
+          artifacts (PASS demonstration). Workflow-dispatch only --
           never available on push/PR, so it can't be mistaken for the real
           gate's verdict on Juice Shop's own code.
         type: boolean
@@ -16,7 +16,7 @@ on:
       simulate_broken_slack:
         description: >-
           Send the Slack notification to a deliberately invalid webhook URL
-          (SRS S12 negative case): the Notify Slack step must fail LOUDLY
+          (negative case): the Notify Slack step must fail LOUDLY
           (warning annotation + red step) while the gate decision, the
           policy-gate job, and PASS-gated downstream jobs are unaffected.
           Needs no secret and never touches the real webhook.
@@ -118,7 +118,7 @@ jobs:
         run: npm test
 
   # Build ONCE. trivy-scan scans this exact image and publish pushes this exact
-  # image (FR-23/24, SEC-06): both load it from the artifact below and verify
+  # image: both load it from the artifact below and verify
   # its image ID against `outputs.image_id`. Previously each of the three jobs
   # rebuilt the Dockerfile independently -- and since juice-shop deliberately
   # floats its dependencies (package-lock=false, node:24 tag), the image Trivy
@@ -191,7 +191,7 @@ jobs:
           if-no-files-found: error
 
       # Report-only for now: prints the existing evaluator's PASS/BLOCK summary
-      # without failing the job. Real enforcement is unified in Phase 3's policy engine.
+      # without failing the job. Real enforcement is unified in the policy engine.
       - name: Evaluate Gitleaks findings (report only)
         shell: pwsh
         continue-on-error: true
@@ -279,7 +279,7 @@ jobs:
           if-no-files-found: error
 
       # Report-only for now: prints the existing evaluator's PASS/BLOCK summary
-      # without failing the job. Real enforcement is unified in Phase 3's policy engine.
+      # without failing the job. Real enforcement is unified in the policy engine.
       - name: Evaluate Trivy findings (report only)
         shell: pwsh
         continue-on-error: true
@@ -293,7 +293,7 @@ jobs:
     timeout-minutes: 10
 
     # Consumed by the publish job (and any future deploy job) to gate
-    # downstream work on the exact PASS/BLOCK verdict (FR-24, SEC-06).
+    # downstream work on the exact PASS/BLOCK verdict.
     outputs:
       decision: ${{ steps.decision.outputs.decision }}
 
@@ -320,7 +320,7 @@ jobs:
       # continue-on-error: if gitleaks-scan/trivy-scan were skipped or failed
       # upstream, the artifact genuinely won't exist and this action errors
       # hard by default -- that must not abort the job before the engine
-      # runs, since policy_engine.py's own try/except (FR-30/NFR-03) is what
+      # runs, since policy_engine.py's own try/except is what
       # is supposed to turn a missing report into a documented BLOCK, not a
       # bare job crash with no report at all.
       - name: Download Gitleaks report
@@ -339,15 +339,15 @@ jobs:
 
       # unlike gitleaks-scan/trivy-scan's report-only steps
       # above, this job is NOT continue-on-error -- a BLOCK here fails the
-      # job and (once Phase 4 adds needs: policy-gate) stops publish/deploy.
+      # job and (via publish/deploy's needs: policy-gate) stops publish/deploy.
       - name: Run Security Policy Engine
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.use_clean_fixtures }}" = "true" ]; then
-            # AC-01/AC-04 PASS demonstration: the identical engine and policy.yaml
+            # PASS demonstration: the identical engine and policy.yaml
             # evaluated against the clean fixtures instead of the live scan
-            # artifacts (which can never PASS -- task 2.5's documented constraint).
+            # artifacts (which can never PASS -- a documented constraint).
             # Reachable only via the workflow_dispatch input above, never a push/PR.
             python security-policy/policy_engine.py \
               --gitleaks security-policy/tests/fixtures/gitleaks-empty.json \
@@ -383,7 +383,7 @@ jobs:
           path: security-policy/reports/security-report.md
           if-no-files-found: error
 
-      # FR-21/22, SRS S12: post on every run regardless of outcome; a broken
+      # Post on every run regardless of outcome; a broken
       # or unconfigured webhook must never change the gate decision (the
       # "Run Security Policy Engine" step above already set that via its own
       # exit code) -- hence continue-on-error here, and skipped entirely
@@ -437,8 +437,7 @@ jobs:
     name: Publish to GHCR (PASS only)
     runs-on: ubuntu-latest
     needs: [policy-gate, docker-build]
-    # Root cause of a real, confirmed bug (2026-09-27/28, see
-    # IMPLEMENTATION_PLAN.md §20): a job's `if:` gets an INVISIBLE, extra
+    # Root cause of a real, confirmed bug (2026-09-27/28): a job's `if:` gets an INVISIBLE, extra
     # `&& success()` added by GitHub Actions unless the condition itself
     # calls always()/success()/failure()/cancelled() -- and that success()
     # checks the WHOLE ancestor chain, not just this job's own `needs`.
@@ -476,7 +475,7 @@ jobs:
           echo "IMAGE_TAG=ghcr.io/$OWNER_LC/juice-shop:${{ github.sha }}" >> "$GITHUB_ENV"
 
       # Push the image docker-build built and trivy-scan scanned -- NOT a fresh
-      # rebuild (FR-23/24, SEC-06): the identity check below refuses to publish
+      # rebuild: the identity check below refuses to publish
       # anything else.
       - name: Download the image docker-build built
         uses: actions/download-artifact@v4
@@ -513,12 +512,12 @@ jobs:
           echo "- Published \`$IMAGE_TAG\` -- image id \`$IMAGE_ID\` (identical to the scanned image), registry digest \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-flyio-temp:
-    name: Deploy to Fly.io (TEMPORARY - AWS OIDC blocked, task 4.3)
+    name: Deploy to Fly.io (TEMPORARY - AWS OIDC blocked)
     runs-on: ubuntu-latest
     needs: [policy-gate, publish]
-    # Same PASS-only gate as `publish` (FR-25 analog), and the identical
-    # transitive-success bug fix applied there (see that job's comment and
-    # IMPLEMENTATION_PLAN.md §20) -- `needs.publish.result == 'success'`
+    # Same PASS-only gate as `publish`, and the identical
+    # transitive-success bug fix applied there (see that job's comment)
+    # -- `needs.publish.result == 'success'`
     # takes over the "skipped automatically whenever publish is" role that a
     # bare `if:` used to get for free, since `!cancelled()` bypasses that
     # default too and it must be restored explicitly.
@@ -565,9 +564,9 @@ jobs:
       - name: Install engine dependencies
         run: pip install -r security-policy/requirements.txt
 
-      # AC-01/AC-04 require demonstrating a live PASS decision. Juice Shop's
+      # The acceptance criteria require demonstrating a live PASS decision. Juice Shop's
       # own code organically contains ~70 secrets and 8 CRITICAL/38 HIGH
-      # vulnerabilities (task 2.5's documented constraint), so a live scan
+      # vulnerabilities (a documented constraint), so a live scan
       # of juice-shop/ itself can never PASS under policy.yaml's thresholds
       # -- and those thresholds must not be relaxed, nor juice-shop/ touched,
       # just to force one. This job runs the exact same engine and the exact
@@ -594,7 +593,7 @@ jobs:
           if-no-files-found: error
 
   policy-gate-negative-rehearsal:
-    name: Security Policy Gate - Fail-Closed & Determinism Rehearsal (AC-05/AC-06)
+    name: Security Policy Gate - Fail-Closed & Determinism Rehearsal
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch'
     timeout-minutes: 10
@@ -611,8 +610,8 @@ jobs:
       - name: Install engine dependencies
         run: pip install -r security-policy/requirements.txt
 
-      # AC-05 / FR-30 / NFR-03: a missing, malformed or unreachable input must
-      # BLOCK ("fail closed"), never pass. AC-06 / FR-15: identical inputs give
+      # A missing, malformed or unreachable input must
+      # BLOCK ("fail closed"), never pass. Identical inputs give
       # an identical decision on 3 consecutive runs. The script asserts both
       # through the real CLI -- this job goes red if ANY guarantee is violated.
       # Needs no secrets and no network (the "unreachable SonarQube" case aims

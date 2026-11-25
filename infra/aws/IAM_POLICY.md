@@ -1,7 +1,7 @@
 # IAM Policy — GitHub Actions Deploy Role
 
 This is the exact IAM policy this project uses for the OIDC-federated deploy
-role (task 4.3; FR-26, SEC-03, SEC-04). It's already implemented as
+role. It's already implemented as
 CloudFormation in `infra/aws/oidc-github-actions.yaml`, and
 **running that template (`infra/aws/README.md`, Step 2) is still the
 recommended path** — it creates everything below in one command, correctly,
@@ -152,7 +152,7 @@ is a stack output).
   wildcard (e.g. `refs/tags/*`) if you ever widen it, is scoped to
   `repo:King-Wealth247/Automated-DevSecOps-Security-Gate:ref:refs/heads/main`
   — no other repo, fork, branch, or PR can assume this role.
-- **Hardening planned at task 4.5** (once the real deploy step lands): add
+- **Hardening planned** (once the real deploy step lands): add
   `"token.actions.githubusercontent.com:workflow": "ci.yml"` under
   `StringEquals`, so no *other* workflow file in this same repo could assume
   the role either — deferred for now so the standalone OIDC probe workflow

@@ -1,8 +1,7 @@
 # Architecture
 
 This is the detailed companion to the README's one-paragraph overview. For diagrams,
-see [`docs/diagrams/`](../diagrams/README.md). For current build status against every
-requirement, see [`IMPLEMENTATION_PLAN.md`](../../IMPLEMENTATION_PLAN.md).
+see [`docs/diagrams/`](../diagrams/README.md).
 
 ## Design principle
 
@@ -44,11 +43,11 @@ security-policy/
 │   └── policy_evaluator.py    Finding[] + policy.yaml → PASS/BLOCK decision
 ├── report.py                  renders the human-readable security-report.md
 ├── scripts/
-│   └── rehearse-negative-cases.sh   live fail-closed/determinism rehearsal (AC-05/06)
+│   └── rehearse-negative-cases.sh   live fail-closed/determinism rehearsal
 └── tests/                     27 unit tests (pytest)
 ```
 
-`policy.yaml` (SRS §5.1 schema): each severity category has an `allowed` threshold — a
+`policy.yaml`: each severity category has an `allowed` threshold — a
 number blocks when the found count exceeds it, `null` means unlimited (report-only), and
 a severity with **no entry at all** defaults to zero-tolerance (fail-closed for unmapped
 categories, not fail-open). Currently:
@@ -95,11 +94,10 @@ scanned" guarantee that's the whole point of the gate.
 - **Fly.io** (`deploy-flyio-temp` job): a **temporary** stand-in deploy target while AWS
   OIDC federation is blocked (see below) — deploys the exact published image, no
   rebuild. See [`infra/flyio/README.md`](../../infra/flyio/README.md).
-- **AWS EC2** (planned, task 4.3–4.5): the actual final deployment target per the SRS.
+- **AWS EC2** (planned): the actual final deployment target per the SRS.
   CloudFormation template, IAM role, and an OIDC federation probe are written and
   provisioned (`infra/aws/`), but live authentication is currently blocked on an AWS
-  Support case (suspected new-account security hold, not a configuration defect — see
-  `IMPLEMENTATION_PLAN.md` task 4.3 for the full root-cause investigation). No long-lived
+  Support case (suspected new-account security hold, not a configuration defect). No long-lived
   AWS credentials are used anywhere — federation only.
 
 ### 5. Reporting & notifications

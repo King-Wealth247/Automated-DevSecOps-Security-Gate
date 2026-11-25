@@ -1,4 +1,4 @@
-"""Evaluates aggregated findings against policy.yaml (SRS S5, FR-13/32/34/35/36)."""
+"""Evaluates aggregated findings against policy.yaml."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -33,20 +33,20 @@ class EvaluationResult:
 
 
 def evaluate(findings: list[Finding], policy: dict) -> EvaluationResult:
-    """Aggregate + evaluate: exactly one PASS/BLOCK decision (FR-14, FR-32)."""
+    """Aggregate + evaluate: exactly one PASS/BLOCK decision."""
     security_policy = policy.get("security_policy") or {}
     results: list[ThresholdResult] = []
 
     # Secrets are evaluated as a flat count, not folded into the severity
-    # buckets below -- matches how AC-02 / evaluate-gitleaks.ps1 have always
-    # treated Gitleaks findings, and the FR-29 example schema's structure.
+    # buckets below -- matches how evaluate-gitleaks.ps1 has always
+    # treated Gitleaks findings, and the example policy schema's structure.
     secret_findings = [f for f in findings if f.category == Category.SECRET]
     results.append(_check("secrets", len(secret_findings), _allowed(security_policy, "secrets")))
 
     for severity, key in _SEVERITY_POLICY_KEYS.items():
         count = sum(1 for f in findings if f.category != Category.SECRET and f.severity == severity)
         # A severity with no entry at all in policy.yaml defaults to
-        # zero-tolerance (SRS S5.3 fail-closed rule), distinct from an
+        # zero-tolerance (fail-closed rule), distinct from an
         # explicit `allowed: null` which means "configured as unlimited".
         allowed = _allowed(security_policy, key, default=0)
         results.append(_check(key, count, allowed))
