@@ -64,7 +64,7 @@ Root-caused with disposable canary jobs on 2026-09-27/28; confirmed fixed live o
 | `build-and-test` | every run | — | npm install, frontend build, `npm test` |
 | `docker-build` | every run | `build-and-test` | Builds the Juice Shop image **once**; saves it as a 1-day artifact with its image ID as a job output |
 | `gitleaks-scan` | every run | `build-and-test` | Secret scanning; report-only (non-blocking itself — blocking happens in `policy-gate`) |
-| `sonarqube-scan` | every run | `build-and-test` | SonarQube Cloud static analysis + Quality Gate wait |
+| `sonarqube-scan` | every run | `build-and-test` | SonarQube Cloud static analysis + Quality Gate wait (report-only; enforced by `policy-gate`) |
 | `trivy-scan` | every run | `docker-build` | Loads and **re-verifies** the exact image `docker-build` built before scanning it |
 | `policy-gate` | every run | `gitleaks-scan`, `trivy-scan`, `sonarqube-scan` (`if: always()`) | Runs `policy_engine.py` against `policy.yaml`; the one place PASS/BLOCK is decided |
 | `publish` | every run | `policy-gate`, `docker-build` | On PASS only: loads and **re-verifies** the exact image `trivy-scan` scanned, pushes to GHCR |

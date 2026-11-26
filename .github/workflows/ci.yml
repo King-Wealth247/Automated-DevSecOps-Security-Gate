@@ -215,15 +215,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      - name: Wait for SonarQube Quality Gate
+      # Report-only, like the Gitleaks/Trivy evaluation steps: a failed Quality
+      # Gate shows as a red step but no longer fails the job. Enforcement is
+      # NOT lost -- policy-gate's engine queries the same Quality Gate API
+      # itself and turns every non-OK condition into a finding.
+      - name: Wait for SonarQube Quality Gate (report only)
         uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
         timeout-minutes: 5
+        continue-on-error: true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-      - name: Show Quality Gate details
+      - name: Show Quality Gate details (report only)
         if: always()
         shell: pwsh
+        continue-on-error: true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: ./security-policy/scripts/evaluate-sonarqube.ps1
