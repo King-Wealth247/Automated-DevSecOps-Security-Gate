@@ -69,7 +69,7 @@ public repo, so Fly needs either:
 From the repository root:
 
 ```powershell
-flyctl apps create devsecops-juice-shop-temp
+flyctl apps create devsecops-juice-shop-demo
 ```
 
 If that name is taken (Fly app names are globally unique), pick another and
@@ -107,10 +107,10 @@ skips it, exactly like GHCR publishing). Trigger it the same way you did
 ## Verify
 
 ```powershell
-flyctl status --app devsecops-juice-shop-temp
+flyctl status --app devsecops-juice-shop-demo
 ```
 
-or open `https://devsecops-juice-shop-temp.fly.dev` directly (substitute
+or open `https://devsecops-juice-shop-demo.fly.dev` directly (substitute
 your actual app name if you changed it).
 
 ## Troubleshooting
@@ -118,7 +118,7 @@ your actual app name if you changed it).
 - `flyctl deploy` fails to pull the image → the GHCR package is still
   private and Fly has no registry credential — see Step 1.
 - App creates but the machine keeps crashing/restarting → check
-  `flyctl logs --app devsecops-juice-shop-temp`; distroless images produce
+  `flyctl logs --app devsecops-juice-shop-demo`; distroless images produce
   no shell-level diagnostics, so the app's own stdout/stderr is all you get.
 - Deploy succeeds but the site 502s → `internal_port` in `fly.toml` must
   stay `3000`, matching the Dockerfile's `EXPOSE 3000` — don't change one
@@ -131,7 +131,7 @@ your actual app name if you changed it).
 
 This is explicitly temporary. Once AWS OIDC federation clears and the real AWS EC2
 deploy path is live, retire this: `flyctl apps destroy
-devsecops-juice-shop-temp`, remove the `deploy-flyio-temp` job from
+devsecops-juice-shop-demo`, remove the `deploy-flyio-temp` job from
 `ci.yml`, remove `juice-shop/fly.toml`, remove this folder, and delete the
 `FLY_API_TOKEN` secret. Do this deliberately, not by accident — until then,
 both paths can coexist.

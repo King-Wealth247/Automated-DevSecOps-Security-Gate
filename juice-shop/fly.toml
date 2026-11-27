@@ -14,10 +14,10 @@
 # "deploy exactly what was scanned" chain of custody the AWS path provides,
 # which a source-rebuilding platform (e.g. Vercel) could not.
 #
-# App name must be globally unique on Fly.io -- if `devsecops-juice-shop-temp`
+# App name must be globally unique on Fly.io -- if `devsecops-juice-shop-demo`
 # is already taken, change it here AND when you `fly apps create` (see
 # infra/flyio/README.md Step 2).
-app = "devsecops-juice-shop-temp"
+app = "devsecops-juice-shop-demo"
 primary_region = "iad"
 
 [http_service]
