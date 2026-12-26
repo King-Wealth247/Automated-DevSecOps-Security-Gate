@@ -24,7 +24,7 @@ the role, no matter which tool creates the role:
 | **In the console** | Role → **Trust relationships** tab | Role → **Permissions** tab |
 | **How many** | Exactly one, always (every role has exactly one, even if it's never edited) | Zero or more (you can attach several) |
 | **CLI/API name** | `AssumeRolePolicyDocument` | An attached/inline `PolicyDocument` |
-| **In this project's CloudFormation** | `GitHubActionsDeployRole.Properties.AssumeRolePolicyDocument` | `GitHubActionsDeployRole.Properties.Policies[0].PolicyDocument` (named `JuiceShopEC2Deploy`) |
+| **In this project's CloudFormation** | `GitHubActionsDeployRole.Properties.AssumeRolePolicyDocument` | `GitHubActionsDeployRole.Properties.Policies[0].PolicyDocument` (named `Pipeline3EC2Deploy`) |
 
 So: **two separate JSON documents, pasted into two separate console
 screens.** The steps below tell you exactly which one goes where.
@@ -91,7 +91,7 @@ Open **IAM → Identity providers → token.actions.githubusercontent.com** and 
    [§2 below](#2-permissions-policy--what-the-role-can-do), with
    `<REGION>` and `<ACCOUNT_ID>` replaced by your deploy region (e.g. `us-east-1`) and account id.
 5. **Next**.
-6. Policy name: `JuiceShopEC2Deploy` (matches the CFN template's naming, so this project's other docs stay consistent).
+6. Policy name: `Pipeline3EC2Deploy` (matches the CFN template's naming, so this project's other docs stay consistent).
 7. **Create policy**.
 
 ### Step 6 — Get the role ARN
@@ -162,7 +162,7 @@ is a stack output).
 
 ## 2. Permissions policy — what the role can do
 
-Named `JuiceShopEC2Deploy` in the template. Every write action is scoped to
+Named `Pipeline3EC2Deploy` in the template. Every write action is scoped to
 exactly one tagged EC2 instance; nothing else in the account is reachable.
 
 ```json
@@ -190,7 +190,7 @@ exactly one tagged EC2 instance; nothing else in the account is reachable.
       ],
       "Condition": {
         "StringEquals": {
-          "ssm:ResourceTag/DevSecOps": "juice-shop"
+          "ssm:ResourceTag/DevSecOps": "pipeline3-app"
         }
       }
     },
@@ -228,7 +228,7 @@ Replace `<REGION>`/`<ACCOUNT_ID>` with your deploy region and account id
 | Sid | Grants | Why |
 |---|---|---|
 | `DiscoverTestInstance` | Read-only `ec2:Describe*` | Lets the deploy step *find* the test instance by its tag before issuing a command. AWS's `Describe*` actions don't support resource-level scoping, so `Resource: "*"` is the AWS-mandated minimum here — it's read-only, so this can't be used to touch anything. |
-| `IssueDeployCommandToTestInstance` | `ssm:SendCommand`, scoped to `ec2:*:*:instance/*` **and** `Condition: ssm:ResourceTag/DevSecOps=juice-shop` | This is the only *write* path the role has. The tag condition means it literally cannot target any instance except the one tagged `DevSecOps=juice-shop` — an untagged instance, or a differently-tagged one, is unreachable by this role, full stop. |
+| `IssueDeployCommandToTestInstance` | `ssm:SendCommand`, scoped to `ec2:*:*:instance/*` **and** `Condition: ssm:ResourceTag/DevSecOps=pipeline3-app` | This is the only *write* path the role has. The tag condition means it literally cannot target any instance except the one tagged `DevSecOps=pipeline3-app` — an untagged instance, or a differently-tagged one, is unreachable by this role, full stop. |
 | `UseAwsRunShellDocument` | `ssm:SendCommand` on the `AWS-RunShellScript` document ARN only | `SendCommand` needs a separate grant on the *document* it runs, and AWS-managed documents can't be tagged, so this can't be folded into the tag-conditioned statement above. Scoped to exactly one document — not `ssm:document/*`. |
 | `ObserveDeployCommand` | `ssm:GetCommandInvocation`, `ssm:ListCommandInvocations`, `ssm:ListCommands`, `ssm:CancelCommand` | Lets the deploy step poll for success/failure and cancel a hung command. AWS provides no command-ARN to scope these against, so `Resource: "*"` is again the mandated minimum — but these are status/cancel actions on commands *this role itself issued*, not a path to new access. |
 
@@ -237,7 +237,7 @@ Replace `<REGION>`/`<ACCOUNT_ID>` with your deploy region and account id
 - No `iam:*` — it cannot create, modify, or escalate any IAM entity, including itself.
 - No `ec2:RunInstances`, `ec2:TerminateInstances`, or any other EC2 write action — it can only *observe* instances and *command* the one pre-tagged one via SSM.
 - No `s3:*`, no `rds:*`, no access to any other AWS service at all.
-- No action against any instance lacking the exact tag `DevSecOps=juice-shop`.
+- No action against any instance lacking the exact tag `DevSecOps=pipeline3-app`.
 - No long-lived credentials anywhere — every session is federated per-run via OIDC and expires (`MaxSessionDuration: 3600`, i.e. 1 hour).
 
 ---
@@ -254,7 +254,7 @@ aws cloudformation deploy `
     GitHubRepo=Automated-DevSecOps-Security-Gate `
     AllowedRef=refs/heads/main `
     InstanceTagKey=DevSecOps `
-    InstanceTagValue=juice-shop
+    InstanceTagValue=pipeline3-app
 ```
 
 This single command creates the OIDC provider (Step 1), the role (Step 2),

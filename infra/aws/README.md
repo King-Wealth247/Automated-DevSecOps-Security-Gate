@@ -1,6 +1,6 @@
-# AWS OIDC provisioning
+﻿# AWS OIDC provisioning (optional)
 
-One-time setup that lets GitHub Actions reach AWS **without any long-lived
+Optional one-time setup that lets GitHub Actions reach AWS **without any long-lived
 AWS keys in the repository**. A `workflow_dispatch`-only probe workflow then
 proves it live.
 
@@ -9,8 +9,8 @@ proves it live.
 | Resource | Purpose |
 |---|---|
 | `GitHubOIDCProvider` (`AWS::IAM::OIDCProvider`) | Trusts GitHub Actions' OIDC tokens (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`) |
-| `GitHubActionsDeployRole` (`AWS::IAM::Role`) | `github-actions-devsecops-deploy` — assumed by Actions on PASS only, trust policy scoped to `repo:King-Wealth247/Automated-DevSecOps-Security-Gate:ref:refs/heads/main` |
-| Inline policy `JuiceShopEC2Deploy` | least-privilege: describe-only EC2 (to find the test instance by tag) + `ssm:SendCommand` to **one** instance tagged `DevSecOps=juice-shop` (the EC2 test instance) + `aws-ssm` document/status passthrough |
+| `GitHubActionsDeployRole` (`AWS::IAM::Role`) | `github-actions-devsecops-deploy` â€” assumed by Actions on PASS only, trust policy scoped to `repo:King-Wealth247/Automated-DevSecOps-Security-Gate:ref:refs/heads/main` |
+| Inline policy `Pipeline3EC2Deploy` | least-privilege: describe-only EC2 (to find the test instance by tag) + `ssm:SendCommand` to **one** instance tagged `DevSecOps=pipeline3-app` (the EC2 test instance) + `aws-ssm` document/status passthrough |
 
 Everything is free-tier-eligible (IAM/OIDC incur no cost).
 
@@ -20,7 +20,7 @@ Everything is free-tier-eligible (IAM/OIDC incur no cost).
   `iam`, `sts` (a course account or any admin profile is fine).
 - AWS CLI 2.x installed.
 
-## Step 0 — Install the AWS CLI (Windows)
+## Step 0 â€” Install the AWS CLI (Windows)
 
 ```powershell
 choco install awscli -y
@@ -28,7 +28,7 @@ choco install awscli -y
 aws --version
 ```
 
-## Step 1 — Configure credentials
+## Step 1 â€” Configure credentials
 
 Two ways:
 - Interactive: `aws configure` (region, e.g. `us-east-1`, access key id/secret).
@@ -36,13 +36,13 @@ Two ways:
 
 > These local key pair are the ONLY long-lived credential involved, and only
 > to provision the stack. The whole point of OIDC federation is that they never
-> enter the repo — after the probe passes you can delete them. Every
+> enter the repo â€” after the probe passes you can delete them. Every
 > subsequent AWS call from CI is federated.
 >
 > Verify your identity targets the account you think it does before
 > provisioning: `aws sts get-caller-identity`.
 
-## Step 2 — Create the stack
+## Step 2 â€” Create the stack
 
 From the repository root (PowerShell):
 
@@ -56,7 +56,7 @@ aws cloudformation deploy `
     GitHubRepo=Automated-DevSecOps-Security-Gate `
     AllowedRef=refs/heads/main `
     InstanceTagKey=DevSecOps `
-    InstanceTagValue=juice-shop
+    InstanceTagValue=pipeline3-app
 ```
 
 > `CAPABILITY_NAMED_IAM` is required because the template creates a named
@@ -74,20 +74,20 @@ aws cloudformation describe-stacks --stack-name devsecops-github-oidc `
   --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text
 ```
 
-## Step 3 — Point GitHub at the role
+## Step 3 â€” Point GitHub at the role
 
-Repo → **Settings → Secrets and variables → Actions → Variables** → add two
-**repository variables** (they are not secrets — they carry no credential):
+Repo â†’ **Settings â†’ Secrets and variables â†’ Actions â†’ Variables** â†’ add two
+**repository variables** (they are not secrets â€” they carry no credential):
 
 | Variable | Value |
 |---|---|
 | `AWS_REGION` | the region you deployed to, e.g. `us-east-1` |
 | `AWS_ASSUME_ROLE_ARN` | the `DeployRoleArn` output, e.g. `arn:aws:iam::123456789012:role/github-actions-devsecops-deploy` |
 
-## Step 4 — Prove it
+## Step 4 â€” Prove it
 
 1. Commit + push these three files (the template, the probe workflow, this README).
-2. Actions tab → select **AWS OIDC Federation Test** → **Run workflow**.
+2. Actions tab â†’ select **AWS OIDC Federation Test** â†’ **Run workflow**.
 3. Open the run log: the **Print the assumed identity** step must print an ARN ending in
    `role/github-actions-devsecops-deploy`, with no `AccessDenied`.
 
@@ -96,8 +96,8 @@ assume-role-with-web-identity` succeeds from a test workflow run.*
 
 ## Notes for the EC2 instance and deploy job
 
-- The EC2 instance you create MUST carry the tag `DevSecOps=juice-shop`
-  (in the deploy region) — the SSM grant is tag-scoped, so an untagged
+- The EC2 instance you create MUST carry the tag `DevSecOps=pipeline3-app`
+  (in the deploy region) â€” the SSM grant is tag-scoped, so an untagged
   instance is unreachable by design (and every other instance is, too).
 - The instance also needs its own SSM-managed instance role
   (`AmazonSSMManagedInstanceCore`) for Run Command to reach it from the
@@ -111,18 +111,18 @@ assume-role-with-web-identity` succeeds from a test workflow run.*
 ## Troubleshooting
 
 - `AccessDenied` on `cloudformation:DescribeStacks`/`CreateChangeSet`/etc.
-  when running Step 2 → your *local* AWS user (the one running the `aws`
+  when running Step 2 â†’ your *local* AWS user (the one running the `aws`
   CLI, not the role being created) lacks CloudFormation/IAM permissions.
   Either attach `AdministratorAccess` temporarily, or attach the scoped
-  bootstrap policy in `infra/aws/PROVISIONER_POLICY.md` — either way, remove
+  bootstrap policy in `infra/aws/PROVISIONER_POLICY.md` â€” either way, remove
   it again once the stack + probe succeed.
-- `AccessDenied` on `sts:AssumeRoleWithWebIdentity` → stack params/trust policy
+- `AccessDenied` on `sts:AssumeRoleWithWebIdentity` â†’ stack params/trust policy
   mismatch: confirm `vars.AWS_ASSUME_ROLE_ARN` is the exact `DeployRoleArn`,
   and that the trigger was on `main`.
-- `Token has expired` / audit errors → the probe workflow must run from the
+- `Token has expired` / audit errors â†’ the probe workflow must run from the
   repo's default branch; `id-token: write` must stay in `permissions`.
-- Action error "Unable to locate credentials" → `AWS_REGION` variable is
+- Action error "Unable to locate credentials" â†’ `AWS_REGION` variable is
   empty/unset.
-- Stack `CREATE_FAILED` on the OIDC provider → an existing provider with the
+- Stack `CREATE_FAILED` on the OIDC provider â†’ an existing provider with the
   same URL already exists; reuse it with `CreateOidcProvider=false` (see Step 2).
-- Wrong account → re-run `aws sts get-caller-identity` before provisioning.
+- Wrong account â†’ re-run `aws sts get-caller-identity` before provisioning.

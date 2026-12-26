@@ -1,0 +1,20 @@
+﻿# Example Fly.io config for deploying the exact scanned GHCR image on PASS.
+# Copy to fly.toml (or another path) and set FLY_DEPLOY_ENABLED=true + FLY_CONFIG in config/gate.config.env.
+# Also set FLY_API_TOKEN as a GitHub Actions secret.
+#
+# IMPORTANT: keep NO [build] section when deploying via the gate's --image flag.
+# The gate deploys the already-scanned image; Fly must not rebuild it.
+
+app = "replace-with-your-fly-app-name"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

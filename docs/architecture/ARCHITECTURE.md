@@ -8,8 +8,8 @@ see [`docs/diagrams/`](../diagrams/README.md).
 This project does not build new scanners. It **enforces** the combined output of three
 existing ones as a single, automatic, unavoidable deployment gate — replacing the manual
 "read three differently-formatted reports and decide" step with a deterministic,
-version-controlled policy. [OWASP Juice Shop](https://owasp-juice.shop/) is vendored
-unmodified as the realistic test subject; it is not the deliverable.
+version-controlled policy. The gate is app-agnostic: adopters supply their own
+`Dockerfile` and configure it via `config/gate.config.env`; no sample application is bundled.
 
 ## Components
 
@@ -17,7 +17,7 @@ unmodified as the realistic test subject; it is not the deliverable.
 
 | Scanner | Checks | Output |
 |---|---|---|
-| **Gitleaks** | Secrets/credentials in the repo, including Juice Shop's own source | `gitleaks-report.json` artifact |
+| **Gitleaks** | Secrets/credentials in the repository | `gitleaks-report.json` artifact |
 | **Trivy** | Known CVEs in the built container image and its dependencies | `trivy-report.json` artifact, scans the *exact* image `docker-build` produced (see below) |
 | **SonarQube Cloud** | Security-focused static analysis + its own Quality Gate | Queried live by `policy_engine.py` via SonarCloud's API |
 
@@ -60,10 +60,9 @@ categories, not fail-open). Currently:
 | `medium_vulnerabilities` | unlimited |
 | `low_vulnerabilities` | unlimited |
 
-Calibrated against Juice Shop's real CI-validated baseline (69 Gitleaks leaks, 8
-CRITICAL/38 HIGH/36 MEDIUM/11 LOW Trivy findings) — strict enough on
-secrets/critical/high to demonstrably BLOCK, unlimited on medium/low so the gate isn't
-permanently unpassable on metrics this project isn't demonstrating BLOCK on.
+Default posture for pipeline3: strict on secrets/critical/high so known-bad builds
+BLOCK, unlimited on medium/low so the gate stays adoptable while those severities are
+tuned per application.
 
 **Fail-closed, not just fail-safe:** any exception anywhere in the fetch/parse/evaluate
 chain — a missing report file, malformed JSON, an unparseable policy, a SonarQube
@@ -73,32 +72,30 @@ crash with no decision recorded. See
 and how this is tested (27 unit tests, plus a live `workflow_dispatch` rehearsal on every
 manual run).
 
-### 3. CI/CD orchestration (`.github/workflows/ci.yml`)
+### 3. CI/CD orchestration (`.github/workflows/ci.yml` + reusable `security-gate.yml`)
 
-One workflow, ten jobs (two of them `workflow_dispatch`-only rehearsals). Full job graph
-and rationale: [`docs/diagrams/pipeline-dag.md`](../diagrams/pipeline-dag.md).
+`ci.yml` loads `config/gate.config.env`, optionally runs the app-provided build/test hook,
+then calls the reusable `workflow_call` gate `.github/workflows/security-gate.yml`. Other
+repositories can call that workflow directly (Model B). Full job graph and rationale:
+[`docs/diagrams/pipeline-dag.md`](../diagrams/pipeline-dag.md).
 
 The key architectural decision here is **build once, scan that, publish that** —
-`docker-build` builds the Juice Shop image exactly once, saves it as an artifact with its
+`docker-build` builds the application image exactly once, saves it as an artifact with its
 image ID as a job output, and both `trivy-scan` and `publish` load that same artifact and
-**re-verify the image ID matches** before doing anything with it. This matters because
-Juice Shop deliberately floats its dependencies (no committed lockfile, `node:24` base
-tag) — three independent rebuilds at three different moments could genuinely produce
-three different images, silently undermining the "the image we shipped is the image we
-scanned" guarantee that's the whole point of the gate.
+**re-verify the image ID matches** before doing anything with it. This prevents rebuild
+drift from silently undermining the "the image we shipped is the image we scanned"
+guarantee that's the whole point of the gate.
 
-### 4. Publish & deploy
+### 4. Publish & deploy (opt-in)
 
-- **GHCR** (`publish` job): on a genuine PASS, pushes the exact scanned image to GitHub
-  Container Registry, tagged with the commit SHA.
-- **Fly.io** (`deploy-flyio-temp` job): a **temporary** stand-in deploy target while AWS
-  OIDC federation is blocked (see below) — deploys the exact published image, no
-  rebuild. See [`infra/flyio/README.md`](../../infra/flyio/README.md).
-- **AWS EC2** (planned): the actual final deployment target per the SRS.
-  CloudFormation template, IAM role, and an OIDC federation probe are written and
-  provisioned (`infra/aws/`), but live authentication is currently blocked on an AWS
-  Support case (suspected new-account security hold, not a configuration defect). No long-lived
-  AWS credentials are used anywhere — federation only.
+- **GHCR** (`publish` job): when `publish_enabled` (default true) and the decision is PASS,
+  pushes the exact scanned image to GitHub Container Registry, tagged with the commit SHA.
+- **Fly.io** (`deploy-fly` job): optional, enabled by `FLY_DEPLOY_ENABLED=true` — deploys
+  the exact published image (`--image`), never rebuilds. See
+  [`infra/flyio/SETUP.md`](../../infra/flyio/SETUP.md).
+- **AWS EC2** (optional, separate): CloudFormation OIDC template, IAM role, and a manual
+  federation probe live in `infra/aws/`; no long-lived AWS credentials are used. See
+  [`infra/aws/SETUP.md`](../../infra/aws/SETUP.md).
 
 ### 5. Reporting & notifications
 

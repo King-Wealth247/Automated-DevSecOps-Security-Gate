@@ -33,7 +33,7 @@ flowchart LR
     eval -->|"every threshold satisfied"| pass(["PASS<br/>exit code 0"])
 
     block --> discard["Image discarded<br/>(publish job's if: is false)"]
-    pass --> ship["Image published to GHCR,<br/>deployed"]
+    pass --> ship["Image published to GHCR<br/>(publish_enabled),<br/>optional Fly.io deploy"]
 
     report -.->|always uploaded,<br/>PASS or BLOCK| artifact["security-report artifact"]
     block -.-> slack["Slack notification<br/>(every run)"]
@@ -63,15 +63,12 @@ The same job also re-runs identical inputs 3× (both a PASS case and a BLOCK cas
 byte-compares the decision, stdout, and report — the engine has no hidden
 non-determinism (timestamps, ordering, randomness) in its actual decision logic.
 
-## Why Juice Shop itself can never show PASS
+## How the PASS path is rehearsed
 
-Juice Shop is deliberately, organically vulnerable (that's its entire purpose as a
-training/test application) — a live scan of `juice-shop/` will always find real
-CRITICAL/HIGH findings and secrets. So the "clean build → PASS" acceptance criteria can't be
-demonstrated by pointing the real gate at Juice Shop's own code without weakening
-`policy.yaml`'s thresholds, which this project treats as off-limits. Instead, the
-`policy-gate-pass-rehearsal` job runs the **identical** `policy_engine.py` and
-`policy.yaml` against controlled clean fixtures
+The `policy-gate-pass-rehearsal` job (`workflow_dispatch` only) runs the **identical**
+`policy_engine.py` and `policy.yaml` against controlled clean fixtures
 (`security-policy/tests/fixtures/gitleaks-empty.json`, `clean-trivy.json`,
-`sonarqube-passed.json`), proving the PASS path is real and reachable through the same
-code path that BLOCKs Juice Shop's own scans every time.
+`sonarqube-passed.json`), proving the PASS path is reachable through the same code path
+that enforces BLOCK. You can also trigger `workflow_dispatch` with
+`use_clean_fixtures: true` to drive the full gate (including `publish`) through the PASS
+branch without weakening `policy.yaml`.

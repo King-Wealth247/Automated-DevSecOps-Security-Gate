@@ -1,137 +1,27 @@
-# Fly.io — TEMPORARY interim deployment (while AWS OIDC is blocked)
+﻿# infra/flyio/ — optional Fly.io deployment
 
-**This is not the project's real deployment target.** AWS EC2, reached via
-the OIDC-federated role in `infra/aws/`, remains that. This
-folder exists only because AWS OIDC federation is currently
-blocked on an AWS-side new-account hold
-— it's a stand-in so the pipeline's PASS→deploy half can still be
-demonstrated while that clears. Vercel was evaluated and rejected first,
-since it rebuilds from source instead of deploying the exact scanned image.
+Fly.io is an **optional** deploy target. See [SETUP.md](./SETUP.md) for the configuration steps and [`config/deploy.fly.toml.example`](../../config/deploy.fly.toml.example) for the config template.
 
-## Why Fly.io and not something else
-
-Juice Shop needs a real, persistent process — it writes to a local SQLite
-file (`data/juiceshop.sqlite`), writes uploaded files to disk
-(`uploads/complaints/`), and depends on long-lived Socket.IO connections for
-core challenge tracking. Fly.io runs actual persistent Firecracker VMs
-("Machines"), not per-request serverless functions, so all of that works
-unmodified — unlike Vercel, which was evaluated and rejected for exactly
-these reasons.
-
-**Chain of custody, preserved:** this setup deploys the *exact* Docker image
-`publish` already built, Trivy-scanned, and pushed to GHCR
-(`flyctl deploy --image ghcr.io/.../juice-shop:<sha>`) — Fly never rebuilds
-`juice-shop/Dockerfile` itself. That's the same "deploy exactly what was
-scanned" guarantee the AWS EC2 path provides, and the main reason this is a
-faithful stand-in rather than just "a different way to get it online."
-
-**Known limitation, deliberately accepted:** no Fly Volume is configured, so
-local disk (the SQLite DB, uploads) persists for the life of the *running*
-machine but resets on a redeploy/restart. This is fine for a temporary demo
-(`min_machines_running: 1` and `auto_stop_machines: false` in `fly.toml`
-keep one machine running continuously, so it won't reset on its own). Adding
-a persistent Fly Volume later is possible, but the container runs as a
-non-root user (UID 65532, a distroless image with no shell) — getting a
-mounted volume's permissions right needs real testing against a live app,
-so it's deliberately deferred rather than guessed at here.
+The gate never rebuilds on Fly: `deploy-fly` deploys the exact image built by `docker-build`, scanned by Trivy, and published to GHCR on a `PASS` (`flyctl deploy --image ...`). Keep **no `[build]` section** in `fly.toml`.
 
 ## Prerequisites
 
-- A Fly.io account (free tier / trial credit is enough for this single
-  small, always-on shared-cpu-1x/512MB machine).
-- `flyctl` installed locally, to do the one-time app setup.
+- A Fly.io app and deploy token (`FLY_API_TOKEN` GitHub Actions secret).
+- GHCR package visibility compatible with Fly (public package, or `REGISTRY_AUTH_TOKEN` on Fly for a private package).
+- `fly.toml` at the repo root (or `FLY_CONFIG` pointing to it) with `app` and `internal_port` matching your container's `EXPOSE`.
 
-## Step 0 — Install flyctl and log in
+## Enable
 
-```powershell
-# Windows (PowerShell)
-iwr https://fly.io/install.ps1 -useb | iex
-# close and reopen the shell, then:
-flyctl auth login
-```
+1. Set `FLY_DEPLOY_ENABLED=true` and `PUBLISH_ENABLED=true` in `config/gate.config.env`.
+2. Copy `config/deploy.fly.toml.example` to `fly.toml`, set `app` and `internal_port`.
+3. Add `FLY_API_TOKEN` as a GitHub Actions secret.
 
-## Step 1 — Make the GHCR image pullable by Fly
-
-The `publish` job already pushes to `ghcr.io/king-wealth247/juice-shop`.
-GitHub Container Registry packages are **private by default**, even in a
-public repo, so Fly needs either:
-
-- **Simpler — make the package public** (matches this project's already-public
-  posture): GitHub → your profile → **Packages** → `juice-shop` → **Package
-  settings** → **Change visibility** → **Public**. No further Fly-side
-  registry auth needed.
-- **Or keep it private**: create a GitHub PAT with `read:packages` scope,
-  then `fly secrets set REGISTRY_AUTH_TOKEN=<pat>` and reference it — more
-  setup, only do this if you specifically don't want the image public.
-
-## Step 2 — Create the Fly app (one-time)
-
-From the repository root:
-
-```powershell
-flyctl apps create devsecops-juice-shop-demo
-```
-
-If that name is taken (Fly app names are globally unique), pick another and
-update the `app = "..."` line in `juice-shop/fly.toml` to match.
-
-## Step 3 — Get a deploy token and add it to GitHub
-
-```powershell
-flyctl tokens create deploy -x 999999h
-```
-
-Copy the printed token. Repo → **Settings → Secrets and variables → Actions
-→ Secrets** → **New repository secret** → name it `FLY_API_TOKEN` → paste
-the token. This is a real credential — never paste it in chat.
-
-## Step 4 — First deploy (manual, to prove it works before wiring CI)
-
-```powershell
-$env:IMAGE = "ghcr.io/king-wealth247/juice-shop:<a-real-published-sha>"
-flyctl deploy --config juice-shop/fly.toml --image $env:IMAGE
-```
-
-Use a `<sha>` you already know `publish` pushed (check the repo's Packages
-tab, or a prior `publish`-job log) — this proves the Fly side works before
-relying on the automated `deploy-flyio-temp` CI job.
-
-## Step 5 — Let CI do it automatically from here
-
-Once `FLY_API_TOKEN` is set, the `deploy-flyio-temp` job in `ci.yml` runs
-automatically after every genuine `PASS` (same gate as `publish` — a BLOCK
-skips it, exactly like GHCR publishing). Trigger it the same way you did
-`publish`'s live validation: a `workflow_dispatch` run with
-`use_clean_fixtures: true`, or a real clean push once one exists.
-
-## Verify
-
-```powershell
-flyctl status --app devsecops-juice-shop-demo
-```
-
-or open `https://devsecops-juice-shop-demo.fly.dev` directly (substitute
-your actual app name if you changed it).
+`deploy-fly` runs only on a `PASS` decision with successful `docker-build` and `publish`.
 
 ## Troubleshooting
 
-- `flyctl deploy` fails to pull the image → the GHCR package is still
-  private and Fly has no registry credential — see Step 1.
-- App creates but the machine keeps crashing/restarting → check
-  `flyctl logs --app devsecops-juice-shop-demo`; distroless images produce
-  no shell-level diagnostics, so the app's own stdout/stderr is all you get.
-- Deploy succeeds but the site 502s → `internal_port` in `fly.toml` must
-  stay `3000`, matching the Dockerfile's `EXPOSE 3000` — don't change one
-  without the other.
-- Wrong image pulled / stale demo → confirm `IMAGE_TAG` in the CI job
-  actually matches a `sha` that `publish` pushed in the *same* run, not a
-  leftover local `$env:IMAGE` from a manual test.
+- `flyctl deploy` cannot pull the image → GHCR package is private and Fly lacks registry auth.
+- App crashes → check `flyctl logs --app <your-app>`.
+- Site 502s → `internal_port` in `fly.toml` must match the container's `EXPOSE` port.
 
-## Decommissioning once AWS OIDC is unblocked
-
-This is explicitly temporary. Once AWS OIDC federation clears and the real AWS EC2
-deploy path is live, retire this: `flyctl apps destroy
-devsecops-juice-shop-demo`, remove the `deploy-flyio-temp` job from
-`ci.yml`, remove `juice-shop/fly.toml`, remove this folder, and delete the
-`FLY_API_TOKEN` secret. Do this deliberately, not by accident — until then,
-both paths can coexist.
+See [SETUP.md](./SETUP.md), [config/SETUP.md](../../config/SETUP.md), and root [SETUP.md](../../SETUP.md).

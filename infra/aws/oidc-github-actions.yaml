@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 
 Description: >-
-  GitHub Actions OIDC identity provider + least-privilege deploy role for the
-  Automated DevSecOps Security Gate. No long-lived AWS keys anywhere: GitHub Actions federates
+  GitHub Actions OIDC identity provider + least-privilege deploy role for
+  pipeline3. No long-lived AWS keys anywhere: GitHub Actions federates
   through the OIDC provider, and the PASS deploy job drives the
   single EC2 test instance via SSM Run Command, scoped to ONE tagged instance.
 
@@ -28,7 +28,7 @@ Parameters:
   InstanceTagValue:
     Description: Tag value marking the one EC2 test instance.
     Type: String
-    Default: juice-shop
+    Default: pipeline3-app
   CreateOidcProvider:
     Description: >-
       Create the GitHub Actions OIDC provider in this account (true), or reuse
@@ -91,7 +91,7 @@ Resources:
                     GHRepo: !Ref GitHubRepo
                     GHRef: !Ref AllowedRef
       Policies:
-        - PolicyName: JuiceShopEC2Deploy
+        - PolicyName: Pipeline3EC2Deploy
           PolicyDocument:
             Version: "2012-10-17"
             Statement:

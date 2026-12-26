@@ -9,13 +9,9 @@
 # severities. `secrets` has no severity split -- any Gitleaks finding counts
 # against it directly, matching how planted-secret detection has always been evaluated.
 #
-# Calibrated 2026-08-28 against Juice Shop's real, CI-validated
-# baseline: 69 Gitleaks leaks, 8 CRITICAL / 38 HIGH / 36 MEDIUM / 11 LOW Trivy
-# findings. Critical/High/secrets are strict enough to demonstrably BLOCK
-# (planted secret, outdated base image); Medium/Low stay unlimited so the gate isn't permanently
-# unpassable on metrics this project isn't trying to demonstrate BLOCK on.
-# A live scan of juice-shop/ itself can never produce PASS under these
-# thresholds, so demonstrating the PASS path needs a controlled input.
+# Defaults for pipeline3. Secrets/Critical/High are strict (zero tolerance);
+# Medium and Low are report-only by default so adopters can tune them without
+# making the gate unpassable on informational findings.
 
 security_policy:
   secrets:

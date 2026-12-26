@@ -4,3 +4,4 @@
 # alone does not block a merge by itself.
 
 /security-policy/policy.yaml @King-Wealth247
+/config/gate.config.env @King-Wealth247

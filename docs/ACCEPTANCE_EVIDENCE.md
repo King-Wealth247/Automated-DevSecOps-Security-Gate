@@ -8,6 +8,10 @@ fully-green end-to-end state (run `36593239493`).
 **Status key:** `[x]` demonstrated live, end to end · `[~]` demonstrated in substance,
 with a caveat noted · `[?]` not yet demonstrated.
 
+> **Historical evidence:** these runs validated the gate against the former
+> `juice-shop/` test app, which has since been removed. See root
+> [`SETUP.md`](../../SETUP.md) for the generalized `pipeline3` setup.
+
 For the system this evidence is about, see
 [`docs/architecture/ARCHITECTURE.md`](./architecture/ARCHITECTURE.md) and
 [`docs/diagrams/`](./diagrams/README.md).
